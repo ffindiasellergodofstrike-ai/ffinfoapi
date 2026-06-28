@@ -1,0 +1,36 @@
+syntax = "proto3";
+package PlayerBriefInfo;
+
+message request {
+    repeated uint64 accountidlist = 1;
+    uint32 checktype = 2;
+}
+
+message AccountBriefInfo {
+    uint64 accountid = 1;
+    string nickname = 2;
+    string region = 3;
+    uint32 level = 4;
+    uint32 headpic = 5;
+    uint32 bannerid = 6;
+    uint32 rank = 7;
+    uint32 rankingpoints = 8;
+    uint32 badgeid = 9;
+    uint32 liked = 10;
+    uint32 lastloginat = 11;
+    uint32 csrank = 12;
+    uint32 csrankingpoints = 13;
+    uint32 maxrank = 14;
+    uint32 csmaxrank = 15;
+    string clanname = 16;
+    uint64 clanid = 17;
+    uint32 clanbadgeid = 18;
+    uint32 clanframeid = 19;
+    uint32 title = 20;
+    bool haselitepass = 21;
+    uint32 hipporank = 22;
+}
+
+message response {
+    repeated AccountBriefInfo playerinfo = 1;
+}

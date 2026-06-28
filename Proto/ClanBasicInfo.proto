@@ -1,0 +1,37 @@
+syntax = "proto3";
+package ClanBasicInfo;
+
+message request {
+    uint64 clanid = 1;
+}
+
+message ClanMemberInfo {
+    uint64 accountid = 1;
+    string nickname = 2;
+    uint32 level = 3;
+    uint32 role = 4;
+    uint32 lastloginat = 5;
+    uint32 headpic = 6;
+    uint32 exp = 7;
+    uint32 contribution = 8;
+}
+
+message response {
+    uint64 clanid = 1;
+    string clanname = 2;
+    uint64 captainid = 3;
+    uint32 clanlevel = 4;
+    uint32 capacity = 5;
+    uint32 membernum = 6;
+    uint32 clanexp = 7;
+    string clanannouncement = 8;
+    uint32 clanbadgeid = 9;
+    uint32 clanframeid = 10;
+    uint32 clancreatedtime = 11;
+    uint32 clanglorybadgeid = 12;
+    uint32 clanglorytotal = 13;
+    repeated ClanMemberInfo members = 14;
+    uint32 clanrank = 15;
+    uint32 winscore = 16;
+    uint32 clantype = 17;
+}

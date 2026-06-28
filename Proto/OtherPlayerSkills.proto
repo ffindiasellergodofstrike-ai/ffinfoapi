@@ -1,0 +1,27 @@
+syntax = "proto3";
+package OtherPlayerSkills;
+
+message request {
+    uint64 accountid = 1;
+}
+
+message SkillInfo {
+    uint32 skillid = 1;
+    uint32 skilllevel = 2;
+    uint32 skilltype = 3;
+}
+
+message CharacterInfo {
+    uint32 characterid = 1;
+    uint32 characterlevel = 2;
+    repeated SkillInfo skills = 3;
+    bool selected = 4;
+    string charactername = 5;
+}
+
+message response {
+    uint64 accountid = 1;
+    repeated CharacterInfo characterinfos = 2;
+    repeated uint32 activecharacterids = 3;
+    repeated SkillInfo equippedskills = 4;
+}

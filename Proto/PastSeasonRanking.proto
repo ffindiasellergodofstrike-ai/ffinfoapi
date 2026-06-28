@@ -1,0 +1,22 @@
+syntax = "proto3";
+package PastSeasonRanking;
+
+message request {
+    uint64 accountid = 1;
+}
+
+message SeasonRankInfo {
+    uint32 seasonid = 1;
+    uint32 rank = 2;
+    uint32 rankingpoints = 3;
+    uint32 csrank = 4;
+    uint32 csrankingpoints = 5;
+    uint32 maxrank = 6;
+    uint32 csmaxrank = 7;
+}
+
+message response {
+    uint64 accountid = 1;
+    repeated SeasonRankInfo seasonranks = 2;
+    uint32 currentseasonid = 3;
+}
