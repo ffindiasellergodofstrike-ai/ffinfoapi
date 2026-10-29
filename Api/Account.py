@@ -1,7 +1,9 @@
 import requests
+import os
+import json
+from google.protobuf import json_format
 import Proto.compiled.MajorLogin_pb2
 from Utilities.until import encode_protobuf, decode_protobuf
-import json
 from Configuration.APIConfiguration import RELEASEVERSION, DEBUG
 
 
@@ -47,7 +49,6 @@ def get_garena_token(uid, password):
         return None
 
 
-
 def get_major_login(logintoken, openid):
     """
     Perform major login with the provided credentials
@@ -66,9 +67,11 @@ def get_major_login(logintoken, openid):
         "platform": "4",
     }, Proto.compiled.MajorLogin_pb2.request())
 
-    # API endpoint
-    # url = "https://loginbp.ggblueshark.com/MajorLogin"
-    url = "https://loginbp.ggpolarbear.com/MajorLogin"
+    primary_url = os.getenv("FREE_FIRE_MAJOR_LOGIN_URL", "https://loginbp.ggpolarbear.com/MajorLogin")
+    candidate_urls = [primary_url]
+    fallback_url = "https://loginbp.ggblueshark.com/MajorLogin"
+    if fallback_url not in candidate_urls:
+        candidate_urls.append(fallback_url)
 
     # Headers
     headers = {
@@ -77,20 +80,42 @@ def get_major_login(logintoken, openid):
         'Accept-Encoding': "gzip",
         'Expect': "100-continue",
         'Authorization': "Bearer",
-        'X-Unity-Version': "2018.4.11f1",
+        'X-Unity-Version': os.getenv("FREE_FIRE_UNITY_VERSION", "2018.4.12f1"),
         'X-GA': "v1 1",
+        'X-GA-SV': os.getenv("FREE_FIRE_GA_SIGNATURE_VERSION", "1"),
         'ReleaseVersion': RELEASEVERSION,
         'Content-Type': "application/x-www-form-urlencoded",
     }
 
-    # Make the request
-    response = requests.post(url, data=encrypted_payload, headers=headers)
-    if DEBUG:
-        print("[MajorLogin] Response(raw):", response.content, "\n")
-    try:
-        # Decode and return the response as JSON
-        message = decode_protobuf(response.content, Proto.compiled.MajorLogin_pb2.response)
-        return message
-    except:
-        print("[MajorLogin] Error:", response.text)
+    for url in candidate_urls:
+        try:
+            response = requests.post(url, data=encrypted_payload, headers=headers, timeout=15)
+            if DEBUG:
+                print(f"[MajorLogin] Response(raw from {url}):", response.content, "\n")
+            if response.status_code != 200 or not response.content:
+                continue
+
+            # Step 1: Try standard decode
+            try:
+                message = decode_protobuf(response.content, Proto.compiled.MajorLogin_pb2.response)
+                if message and message.get("token") and message.get("serverUrl"):
+                    return message
+            except Exception:
+                pass
+
+            # Step 2: Try preamble offset scanning for variable framing
+            raw = response.content
+            max_scan = min(256, len(raw))
+            for offset in range(0, max_scan):
+                try:
+                    instance = Proto.compiled.MajorLogin_pb2.response()
+                    instance.ParseFromString(raw[offset:])
+                    if instance.token and instance.serverUrl:
+                        return json.loads(json_format.MessageToJson(instance, preserving_proto_field_name=True))
+                except Exception:
+                    pass
+        except Exception as e:
+            if DEBUG:
+                print(f"[MajorLogin] Error requesting {url}:", e)
+
     return False

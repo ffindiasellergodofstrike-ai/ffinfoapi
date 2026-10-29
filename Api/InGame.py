@@ -1,10 +1,12 @@
 import requests
+import os
+import json
+from urllib.parse import urlparse
 import Proto.compiled.PlayerPersonalShow_pb2
 import Proto.compiled.PlayerStats_pb2
 import Proto.compiled.PlayerCSStats_pb2
 import Proto.compiled.SearchAccountByName_pb2
 from Utilities.until import encode_protobuf, decode_protobuf
-import json
 from Configuration.APIConfiguration import RELEASEVERSION, DEBUG
 
 class ProtobufError(Exception):
@@ -12,7 +14,6 @@ class ProtobufError(Exception):
 
 class APIError(Exception):
     pass
-
 
 
 def search_account_by_keyword(server_url, auth_token, keyword):
@@ -44,7 +45,9 @@ def search_account_by_keyword(server_url, auth_token, keyword):
             raise ValueError(f"Failed to encode protobuf payload: {e}")
 
         # --- Request Headers ---
+        parsed_url = urlparse(server_url)
         headers = {
+            "Host": parsed_url.netloc,
             "User-Agent": "Dalvik/2.1.0 (Linux; U; Android 13; A063 Build/TKQ1.221220.001)",
             "Connection": "Keep-Alive",
             "Accept-Encoding": "gzip",
@@ -52,6 +55,7 @@ def search_account_by_keyword(server_url, auth_token, keyword):
             "Authorization": f"Bearer {auth_token}",
             "X-Unity-Version": "2018.4.11f1",
             "X-GA": "v1 1",
+            "X-GA-SV": os.getenv("FREE_FIRE_GA_SIGNATURE_VERSION", "1"),
             "ReleaseVersion": RELEASEVERSION,
             "Content-Type": "application/x-www-form-urlencoded",
         }
@@ -89,15 +93,19 @@ def search_account_by_keyword(server_url, auth_token, keyword):
         # Catch any unexpected runtime issues
         raise RuntimeError(f"Unhandled error in search_account_by_keyword: {e}")
 
+
 def get_player_personal_show(serverurl, authorization, account_id, need_gallery_info=False, call_sign_src=7, need_blacklist=False, need_spark_info=False):
     """
     Get player personal show data
     
     Args:
+        serverurl (str): Base URL of the game server
         authorization (str): Bearer token for authentication
         account_id (int): Player account ID
         need_gallery_info (bool): Whether to include gallery info, default False
         call_sign_src (int): Call sign source, default 7
+        need_blacklist (bool): Whether to include blacklist info, default False
+        need_spark_info (bool): Whether to include spark info, default False
     
     Returns:
         dict: JSON response data
@@ -112,21 +120,21 @@ def get_player_personal_show(serverurl, authorization, account_id, need_gallery_
         "needSparkInfo": need_spark_info,
     }, Proto.compiled.PlayerPersonalShow_pb2.request())
 
+    parsed_url = urlparse(serverurl)
     headers = {
-      "Host": "client.ind.freefiremobile.com",
-      "User-Agent": "UnityPlayer/2022.3.47f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-      "Accept": "*/*",
-      "Accept-Encoding": "deflate, gzip",
-      "Authorization": f"Bearer {authorization}",
-      "X-GA": "v1 1",
-      "ReleaseVersion": RELEASEVERSION,
-      "Content-Type": "application/x-www-form-urlencoded",
-      "X-Unity-Version": "2022.3.47f1",
+        "Host": parsed_url.netloc,
+        "User-Agent": "UnityPlayer/2022.3.47f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "Authorization": f"Bearer {authorization}",
+        "X-GA": "v1 1",
+        "X-GA-SV": os.getenv("FREE_FIRE_GA_SIGNATURE_VERSION", "1"),
+        "ReleaseVersion": RELEASEVERSION,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2022.3.47f1",
     }
-    
-    
-    
-    response = requests.post(url, data=encrypted_payload, headers=headers)
+
+    response = requests.post(url, data=encrypted_payload, headers=headers, timeout=15)
     if DEBUG:
         print("[GetPlayerPersonalShow] Response(raw):", response.content, "\n")
     try:
@@ -140,7 +148,7 @@ def get_player_personal_show(serverurl, authorization, account_id, need_gallery_
         return json_data
         
     except requests.exceptions.RequestException as e:
-        print(f"Request failed: {response.text}")
+        print(f"Request failed: {response.text if hasattr(response, 'text') else str(e)}")
         return None
     except Exception as e:
         print(f"Error processing response: {e}")
@@ -152,6 +160,8 @@ def get_player_stats(authorization, serverurl, mode, uid, match_type="CAREER"):
     Get player statistics for BR or CS mode
     
     Args:
+        authorization (str): Bearer token
+        serverurl (str): Base URL of game server
         mode (str): "br" or "cs"
         uid (int): Player account ID
         match_type (str): "CAREER", "NORMAL", or "RANKED"
@@ -165,7 +175,6 @@ def get_player_stats(authorization, serverurl, mode, uid, match_type="CAREER"):
         ProtobufError: For protobuf encoding/decoding errors
         APIError: For API response errors
     """
-    
     try:
         # Validate inputs
         if not isinstance(uid, (int, str)) or not str(uid).isdigit():
@@ -221,7 +230,9 @@ def get_player_stats(authorization, serverurl, mode, uid, match_type="CAREER"):
             raise ProtobufError(f"Failed to encode protobuf payload: {str(e)}")
         
         # Prepare headers
+        parsed_url = urlparse(serverurl)
         headers = {
+            'Host': parsed_url.netloc,
             'User-Agent': "Dalvik/2.1.0 (Linux; U; Android 13; A063 Build/TKQ1.221220.001)",
             'Connection': "Keep-Alive",
             'Accept-Encoding': "gzip",
@@ -229,6 +240,7 @@ def get_player_stats(authorization, serverurl, mode, uid, match_type="CAREER"):
             'Authorization': f"Bearer {authorization}",
             'X-Unity-Version': "2018.4.11f1",
             'X-GA': "v1 1",
+            'X-GA-SV': os.getenv("FREE_FIRE_GA_SIGNATURE_VERSION", "1"),
             'ReleaseVersion': RELEASEVERSION,
             'Content-Type': "application/x-www-form-urlencoded",
         }
